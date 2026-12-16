@@ -1,831 +1,1064 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <title>Compound Calculator</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Compound">
+<meta name="theme-color" content="#F6EFE4">
+<title>Compound Calculator</title>
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  :root {
+    --bg: #F6EFE4;
+    --bg-2: #EFE6D8;
+    --card: #FFFBF5;
+    --ink: #3A322A;
+    --ink-2: #5E544A;
+    --muted: #8E8275;
+    --line: #E9DECF;
+    --field: #FBF6EE;
 
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            background: #f5f5f7;
-            padding: 10px;
-            padding-bottom: 80px;
-            min-height: 100vh;
-        }
+    --green: #6F9A5E;        /* warm sage */
+    --green-deep: #4F7A43;
+    --green-soft: #E3ECD6;
+    --apricot: #E3AE78;      /* contributions */
+    --apricot-deep: #C98B4F;
+    --apricot-soft: #F7E6D2;
+    --clay: #CF8466;         /* withdrawals */
+    --clay-deep: #B2654A;
+    --clay-soft: #F5DED3;
+    --honey: #E2BC62;
 
-        .container {
-            max-width: 500px;
-            margin: 0 auto;
-        }
+    --radius: 18px;
+    --shadow: 0 1px 2px rgba(92, 70, 45, .06), 0 6px 18px rgba(92, 70, 45, .07);
+    --num: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
 
-        .header {
-            text-align: center;
-            margin-bottom: 12px;
-        }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
-        .header h1 {
-            font-size: 22px;
-            font-weight: 600;
-            margin-bottom: 8px;
-        }
+  html { background: var(--bg); }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: var(--ink);
+    background: radial-gradient(120% 60% at 50% 0%, #FBF4E9 0%, var(--bg) 60%);
+    min-height: 100vh;
+    padding: max(14px, env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom));
+    -webkit-font-smoothing: antialiased;
+  }
 
-        .mode-toggle {
-            display: flex;
-            background: white;
-            border-radius: 12px;
-            padding: 4px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-        }
+  .container { max-width: 520px; margin: 0 auto; }
 
-        .mode-btn {
-            flex: 1;
-            padding: 10px;
-            border: none;
-            background: transparent;
-            border-radius: 8px;
-            font-size: 14px;
-            font-weight: 500;
-            cursor: pointer;
-            transition: all 0.3s;
-        }
+  /* ---------- Header ---------- */
+  .header { display: flex; align-items: center; justify-content: space-between; margin: 4px 2px 14px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-mark {
+    width: 34px; height: 34px; border-radius: 11px;
+    background: linear-gradient(145deg, var(--green) 0%, #93B07A 100%);
+    display: grid; place-items: center; box-shadow: 0 3px 10px rgba(79, 122, 67, .25);
+  }
+  .brand h1 { font-size: 20px; font-weight: 650; letter-spacing: -.2px; }
+  .brand p { font-size: 12px; color: var(--muted); margin-top: 1px; }
 
-        .mode-btn.active {
-            background: #34c759;
-            color: white;
-        }
+  .segmented {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+    background: var(--bg-2); border-radius: 14px; padding: 4px; margin-bottom: 14px;
+    position: relative;
+  }
+  .segmented button {
+    position: relative; z-index: 1;
+    border: 0; background: transparent; padding: 11px 8px; border-radius: 11px;
+    font: 600 15px/1 inherit; font-family: inherit; color: var(--ink-2); cursor: pointer;
+    transition: color .25s;
+  }
+  .segmented button.active { color: var(--ink); }
+  .segmented .pill {
+    position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 6px);
+    background: var(--card); border-radius: 11px; box-shadow: 0 1px 3px rgba(92,70,45,.12);
+    transition: transform .35s cubic-bezier(.3,.7,.2,1);
+  }
+  .segmented[data-mode="withdrawal"] .pill { transform: translateX(calc(100% + 4px)); }
 
-        .calculator {
-            background: white;
-            border-radius: 16px;
-            padding: 16px;
-            margin-bottom: 12px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-        }
+  /* ---------- Cards ---------- */
+  .card {
+    background: var(--card); border-radius: var(--radius); padding: 16px;
+    margin-bottom: 12px; box-shadow: var(--shadow); border: 1px solid rgba(233, 222, 207, .7);
+  }
+  .card-title {
+    font-size: 13px; font-weight: 650; color: var(--muted);
+    text-transform: uppercase; letter-spacing: .6px; margin-bottom: 12px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
 
-        .form-group {
-            margin-bottom: 12px;
-        }
+  /* ---------- Hero result ---------- */
+  .hero { padding: 18px 16px 16px; }
+  .hero-label { font-size: 14px; color: var(--muted); font-weight: 500; }
+  .hero-value {
+    font-family: var(--num); font-variant-numeric: tabular-nums;
+    font-size: 40px; font-weight: 700; letter-spacing: -1px; color: var(--green-deep);
+    margin: 2px 0 4px; line-height: 1.1;
+  }
+  .hero-sub { font-size: 14px; color: var(--ink-2); min-height: 18px; }
+  .hero-sub b { font-weight: 600; color: var(--ink); }
 
-        .form-group label {
-            display: block;
-            font-size: 13px;
-            font-weight: 500;
-            margin-bottom: 4px;
-            color: #1d1d1f;
-        }
+  .split { margin-top: 14px; }
+  .split-bar { display: flex; height: 10px; border-radius: 6px; overflow: hidden; background: var(--bg-2); }
+  .split-bar span { display: block; height: 100%; transition: width .5s cubic-bezier(.3,.7,.2,1); }
+  .split-legend { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .stat { min-width: 0; }
+  .stat-label { font-size: 12.5px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .stat-value { font-family: var(--num); font-variant-numeric: tabular-nums; font-size: 19px; font-weight: 650; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dot { width: 9px; height: 9px; border-radius: 3px; flex: none; }
 
-        .input-wrapper {
-            position: relative;
-            display: flex;
-            align-items: center;
-        }
+  /* ---------- Inputs ---------- */
+  .field { margin-bottom: 14px; }
+  .field:last-child { margin-bottom: 0; }
+  .field-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+  .field-row > div { min-width: 0; }
+  .input input { width: 100%; }
+  .field label { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; color: var(--ink-2); margin-bottom: 6px; }
+  .field label .hint { font-weight: 400; color: var(--muted); }
+  .input {
+    display: flex; align-items: center; background: var(--field);
+    border: 1.5px solid var(--line); border-radius: 12px; padding: 0 12px;
+    transition: border-color .2s, box-shadow .2s, background .2s;
+  }
+  .input:focus-within { border-color: var(--green); background: #fff; box-shadow: 0 0 0 4px rgba(111, 154, 94, .14); }
+  .input .affix { color: var(--muted); font-size: 16px; font-weight: 500; }
+  .input input {
+    flex: 1; min-width: 0; border: 0; outline: 0; background: transparent;
+    font-family: var(--num); font-variant-numeric: tabular-nums;
+    font-size: 17px; font-weight: 600; color: var(--ink); padding: 11px 6px;
+  }
+  .note { font-size: 12.5px; color: var(--muted); margin-top: 6px; min-height: 15px; }
 
-        .input-wrapper input {
-            width: 100%;
-            padding: 10px 40px 10px 12px;
-            border: 1px solid #d2d2d7;
-            border-radius: 8px;
-            font-size: 15px;
-            background: #f5f5f7;
-        }
+  input[type=range] {
+    -webkit-appearance: none; appearance: none; width: 100%; height: 26px; background: transparent; margin-top: 4px;
+  }
+  input[type=range]::-webkit-slider-runnable-track {
+    height: 5px; border-radius: 4px;
+    background: linear-gradient(to right, var(--green) var(--p, 50%), var(--line) var(--p, 50%));
+  }
+  input[type=range]::-moz-range-track { height: 5px; border-radius: 4px; background: var(--line); }
+  input[type=range]::-moz-range-progress { height: 5px; border-radius: 4px; background: var(--green); }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; margin-top: -8.5px;
+    background: #fff; border: 2px solid var(--green); box-shadow: 0 2px 6px rgba(79,122,67,.3);
+  }
+  input[type=range]::-moz-range-thumb {
+    width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 2px solid var(--green);
+  }
 
-        .input-wrapper .suffix {
-            position: absolute;
-            right: 12px;
-            color: #86868b;
-            font-size: 15px;
-            pointer-events: none;
-        }
+  .chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; background: var(--bg-2); padding: 4px; border-radius: 12px; }
+  .chips button {
+    border: 0; background: transparent; padding: 9px 2px; border-radius: 9px;
+    font: 500 13.5px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: var(--ink-2); cursor: pointer; transition: background .2s, color .2s, box-shadow .2s;
+  }
+  .chips button.active { background: var(--green); color: #fff; font-weight: 600; box-shadow: 0 2px 6px rgba(79,122,67,.25); }
 
-        .frequency-selector {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 4px;
-            background: #f5f5f7;
-            padding: 4px;
-            border-radius: 8px;
-        }
+  .hidden { display: none !important; }
 
-        .frequency-btn {
-            padding: 8px 6px;
-            border: none;
-            background: white;
-            border-radius: 6px;
-            font-size: 12px;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
+  /* ---------- Chart ---------- */
+  .tabs { display: inline-grid; grid-auto-flow: column; gap: 2px; background: var(--bg-2); padding: 3px; border-radius: 10px; text-transform: none; letter-spacing: 0; }
+  .tabs button {
+    border: 0; background: transparent; padding: 6px 11px; border-radius: 8px;
+    font: 600 12.5px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: var(--muted); cursor: pointer;
+  }
+  .tabs button.active { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgba(92,70,45,.12); }
 
-        .frequency-btn.active {
-            background: #34c759;
-            color: white;
-        }
+  .readout { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 4px; min-height: 44px; }
+  .readout-year { font-size: 13px; color: var(--muted); font-weight: 600; }
+  .readout-main { font-family: var(--num); font-variant-numeric: tabular-nums; font-size: 24px; font-weight: 700; color: var(--ink); }
+  .readout-side { text-align: right; font-size: 12.5px; color: var(--ink-2); line-height: 1.5; font-variant-numeric: tabular-nums; }
+  .readout-side span { display: inline-flex; align-items: center; gap: 5px; }
 
-        .results {
-            background: white;
-            border-radius: 16px;
-            padding: 16px;
-            margin-bottom: 12px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-        }
+  .chart { position: relative; width: 100%; height: 230px; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+  .chart svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .chart .axis text { font: 500 10.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: var(--muted); font-variant-numeric: tabular-nums; }
+  .chart .grid line { stroke: var(--line); stroke-width: 1; }
 
-        .result-item {
-            margin-bottom: 12px;
-        }
+  .chart-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--ink-2); }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .legend .dash { width: 14px; height: 0; border-top: 2px dashed var(--green); }
 
-        .result-item:last-child {
-            margin-bottom: 0;
-        }
+  .toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink-2); cursor: pointer; }
+  .toggle input { display: none; }
+  .switch { width: 34px; height: 20px; border-radius: 12px; background: var(--line); position: relative; transition: background .2s; }
+  .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform .2s; }
+  .toggle input:checked + .switch { background: var(--green); }
+  .toggle input:checked + .switch::after { transform: translateX(14px); }
 
-        .result-label {
-            font-size: 13px;
-            color: #86868b;
-            margin-bottom: 2px;
-        }
+  /* ---------- Insights ---------- */
+  .insights { display: grid; gap: 10px; }
+  .insight { display: flex; gap: 12px; align-items: flex-start; padding: 12px; background: var(--field); border-radius: 14px; }
+  .insight-icon { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; flex: none; font-size: 16px; }
+  .insight-text { font-size: 14px; line-height: 1.4; color: var(--ink-2); }
+  .insight-text b { color: var(--ink); font-weight: 650; font-variant-numeric: tabular-nums; }
 
-        .result-value {
-            font-size: 24px;
-            font-weight: 600;
-            color: #34c759;
-        }
+  .milestones { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+  .milestone { padding: 10px; border-radius: 12px; background: var(--green-soft); text-align: center; }
+  .milestone.off { background: var(--bg-2); opacity: .7; }
+  .milestone .m-amt { font-family: var(--num); font-weight: 700; font-size: 16px; color: var(--green-deep); }
+  .milestone.off .m-amt { color: var(--muted); }
+  .milestone .m-yr { font-size: 12px; color: var(--ink-2); margin-top: 2px; }
 
-        .result-value.secondary {
-            font-size: 20px;
-            color: #1d1d1f;
-        }
+  /* ---------- Table ---------- */
+  details.card { padding: 0; }
+  details summary {
+    list-style: none; cursor: pointer; padding: 16px; display: flex; align-items: center; justify-content: space-between;
+    font-size: 13px; font-weight: 650; color: var(--muted); text-transform: uppercase; letter-spacing: .6px;
+  }
+  details summary::-webkit-details-marker { display: none; }
+  details summary .chev { transition: transform .25s; }
+  details[open] summary .chev { transform: rotate(180deg); }
+  .table-wrap { max-height: 420px; overflow: auto; -webkit-overflow-scrolling: touch; padding: 0 8px 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+  thead th {
+    position: sticky; top: 0; background: var(--card); z-index: 1;
+    text-align: right; font-size: 11.5px; font-weight: 650; color: var(--muted); padding: 8px 8px; border-bottom: 1.5px solid var(--line);
+  }
+  thead th:first-child, tbody td:first-child { text-align: left; }
+  tbody td { text-align: right; padding: 9px 8px; border-bottom: 1px solid var(--bg-2); color: var(--ink-2); }
+  tbody td.bal { color: var(--green-deep); font-weight: 650; }
+  tbody tr { cursor: pointer; transition: background .15s; }
+  tbody tr.sel, tbody tr:hover { background: var(--green-soft); }
+  tbody tr.zero td.bal { color: var(--clay-deep); }
 
-        .action-buttons {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
+  .reset {
+    width: 100%; padding: 14px; border-radius: 14px; border: 1.5px solid var(--line); background: transparent;
+    color: var(--ink-2); font: 600 15px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; cursor: pointer;
+  }
+  .reset:active { background: var(--bg-2); }
+  .foot { text-align: center; font-size: 11.5px; color: var(--muted); margin-top: 14px; line-height: 1.5; }
 
-        .btn {
-            width: 100%;
-            padding: 14px;
-            border: none;
-            border-radius: 12px;
-            font-size: 15px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
+  .withdraw-mode .hero-value { color: var(--ink); }
+  .withdraw-mode .chips button.active,
+  .withdraw-mode input[type=range]::-webkit-slider-thumb { }
 
-        .btn-primary {
-            background: #34c759;
-            color: white;
-        }
-
-        .btn-primary:active {
-            transform: scale(0.98);
-        }
-
-        .btn-secondary {
-            background: white;
-            color: #34c759;
-            border: 2px solid #34c759;
-        }
-
-        .chart-container {
-            background: white;
-            border-radius: 16px;
-            padding: 16px;
-            margin-bottom: 12px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-            display: none;
-        }
-
-        .chart-container.visible {
-            display: block;
-        }
-
-        .chart-title {
-            font-size: 16px;
-            font-weight: 600;
-            margin-bottom: 12px;
-            text-align: center;
-        }
-
-        canvas {
-            max-width: 100%;
-            height: auto;
-        }
-
-        .hidden {
-            display: none;
-        }
-
-        .year-table-wrapper {
-            max-height: 400px;
-            overflow-y: auto;
-            -webkit-overflow-scrolling: touch;
-        }
-
-        .year-table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 14px;
-        }
-
-        .year-table thead {
-            position: sticky;
-            top: 0;
-            background: white;
-            z-index: 10;
-        }
-
-        .year-table th {
-            padding: 10px 8px;
-            text-align: left;
-            font-weight: 600;
-            border-bottom: 2px solid #e5e5e7;
-            color: #1d1d1f;
-        }
-
-        .year-table td {
-            padding: 10px 8px;
-            border-bottom: 1px solid #f5f5f7;
-        }
-
-        .year-table tbody tr:hover {
-            background: #f9f9f9;
-        }
-
-        .year-table .year-col {
-            font-weight: 500;
-        }
-
-        .year-table .balance-col {
-            color: #34c759;
-            font-weight: 600;
-        }
-
-        .year-table .contrib-col {
-            color: #86868b;
-        }
-    </style>
+  @media (min-width: 560px) {
+    body { padding-top: 28px; }
+    .hero-value { font-size: 44px; }
+  }
+</style>
 </head>
 <body>
-    <div class="container">
-        <div class="header">
-            <h1>Compound Calculator</h1>
-            <div class="mode-toggle">
-                <button class="mode-btn active" data-mode="growth">Growth</button>
-                <button class="mode-btn" data-mode="withdrawal">Withdrawal</button>
-            </div>
-        </div>
+<div class="container" id="app">
 
-        <!-- Growth Mode Calculator -->
-        <div class="calculator" id="growth-calc">
-            <div class="form-group">
-                <label>Starting Balance</label>
-                <div class="input-wrapper">
-                    <input type="number" id="growth-balance" value="0" step="1000">
-                    <span class="suffix">$</span>
-                </div>
-            </div>
-
-            <div class="form-group">
-                <label>Annual Return Rate</label>
-                <div class="input-wrapper">
-                    <input type="number" id="growth-rate" value="7" step="0.1">
-                    <span class="suffix">%</span>
-                </div>
-            </div>
-
-            <div class="form-group">
-                <label>Duration</label>
-                <div class="input-wrapper">
-                    <input type="number" id="growth-duration" value="20" step="1">
-                    <span class="suffix">years</span>
-                </div>
-            </div>
-
-            <div class="form-group">
-                <label>Periodic Addition</label>
-                <div class="input-wrapper">
-                    <input type="number" id="growth-addition" value="1000" step="100">
-                    <span class="suffix">$</span>
-                </div>
-            </div>
-
-            <div class="form-group">
-                <label>Addition Frequency</label>
-                <div class="frequency-selector">
-                    <button class="frequency-btn" data-freq="yearly">Yearly</button>
-                    <button class="frequency-btn" data-freq="quarterly">Quarterly</button>
-                    <button class="frequency-btn active" data-freq="monthly">Monthly</button>
-                    <button class="frequency-btn" data-freq="weekly">Weekly</button>
-                </div>
-            </div>
-        </div>
-
-        <!-- Withdrawal Mode Calculator -->
-        <div class="calculator hidden" id="withdrawal-calc">
-            <div class="form-group">
-                <label>Starting Balance</label>
-                <div class="input-wrapper">
-                    <input type="number" id="withdrawal-balance" value="1500000" step="10000">
-                    <span class="suffix">$</span>
-                </div>
-            </div>
-
-            <div class="form-group">
-                <label>Annual Return Rate</label>
-                <div class="input-wrapper">
-                    <input type="number" id="withdrawal-rate" value="3" step="0.1">
-                    <span class="suffix">%</span>
-                </div>
-            </div>
-
-            <div class="form-group">
-                <label>Duration</label>
-                <div class="input-wrapper">
-                    <input type="number" id="withdrawal-duration" value="30" step="1">
-                    <span class="suffix">years</span>
-                </div>
-            </div>
-
-            <div class="form-group">
-                <label>Periodic Withdrawal</label>
-                <div class="input-wrapper">
-                    <input type="number" id="withdrawal-amount" value="70000" step="1000">
-                    <span class="suffix">$</span>
-                </div>
-            </div>
-
-            <div class="form-group">
-                <label>Inflation Adjustment</label>
-                <div class="input-wrapper">
-                    <input type="number" id="withdrawal-inflation" value="0" step="0.1">
-                    <span class="suffix">%</span>
-                </div>
-            </div>
-
-            <div class="form-group">
-                <label>Withdrawal Frequency</label>
-                <div class="frequency-selector">
-                    <button class="frequency-btn active" data-freq="yearly">Yearly</button>
-                    <button class="frequency-btn" data-freq="quarterly">Quarterly</button>
-                    <button class="frequency-btn" data-freq="monthly">Monthly</button>
-                    <button class="frequency-btn" data-freq="weekly">Weekly</button>
-                </div>
-            </div>
-        </div>
-
-        <!-- Results Section -->
-        <div class="results" id="results">
-            <div class="result-item">
-                <div class="result-label" id="result-label-1">Investment Value</div>
-                <div class="result-value" id="result-value-1">$520,926.66</div>
-            </div>
-            <div class="result-item">
-                <div class="result-label" id="result-label-2">Contributions</div>
-                <div class="result-value secondary" id="result-value-2">$240,000.00</div>
-            </div>
-            <div class="result-item">
-                <div class="result-label" id="result-label-3">Profit</div>
-                <div class="result-value secondary" id="result-value-3">$280,926.66</div>
-            </div>
-        </div>
-
-        <!-- Action Buttons -->
-        <div class="action-buttons">
-            <button class="btn btn-primary" id="build-graph">Build Graph</button>
-            <button class="btn btn-primary" id="value-by-year">Value by Year</button>
-            <button class="btn btn-secondary" id="reset">Reset</button>
-        </div>
-
-        <!-- Chart Container -->
-        <div class="chart-container" id="chart-container">
-            <div class="chart-title">Growth Over Time</div>
-            <canvas id="myChart"></canvas>
-        </div>
-
-        <!-- Value by Year Container -->
-        <div class="chart-container" id="year-table-container">
-            <div class="chart-title" id="year-table-title">Value by Year</div>
-            <div class="year-table-wrapper">
-                <table class="year-table" id="year-table">
-                    <thead>
-                        <tr>
-                            <th>Year</th>
-                            <th>Balance</th>
-                            <th id="col-3-header">Contributions</th>
-                        </tr>
-                    </thead>
-                    <tbody id="year-table-body">
-                    </tbody>
-                </table>
-            </div>
-        </div>
+  <header class="header">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-9"/><path d="M15 7h5v5"/></svg>
+      </div>
+      <div>
+        <h1>Compound Calculator</h1>
+      </div>
     </div>
+  </header>
 
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script>
-        let currentMode = 'growth';
-        let currentFrequency = { growth: 'monthly', withdrawal: 'yearly' };
-        let chartInstance = null;
+  <div class="segmented" id="mode" data-mode="growth" role="tablist">
+    <div class="pill"></div>
+    <button class="active" data-mode="growth" role="tab">Growth</button>
+    <button data-mode="withdrawal" role="tab">Withdrawal</button>
+  </div>
 
-        // Mode toggle
-        document.querySelectorAll('.mode-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
-                btn.classList.add('active');
-                currentMode = btn.dataset.mode;
-                
-                document.getElementById('growth-calc').classList.toggle('hidden', currentMode !== 'growth');
-                document.getElementById('withdrawal-calc').classList.toggle('hidden', currentMode !== 'withdrawal');
-                
-                calculate();
-            });
-        });
+  <!-- ===== Result hero ===== -->
+  <section class="card hero" aria-live="polite">
+    <div class="hero-label" id="hero-label">Investment value</div>
+    <div class="hero-value" id="hero-value">$0.00</div>
+    <div class="hero-sub" id="hero-sub"></div>
+    <div class="split">
+      <div class="split-bar"><span id="bar-a"></span><span id="bar-b"></span></div>
+      <div class="split-legend">
+        <div class="stat">
+          <div class="stat-label"><i class="dot" id="dot-a"></i><span id="stat-a-label">Contributed</span></div>
+          <div class="stat-value" id="stat-a">$0</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label"><i class="dot" id="dot-b"></i><span id="stat-b-label">Interest earned</span></div>
+          <div class="stat-value" id="stat-b">$0</div>
+        </div>
+      </div>
+    </div>
+  </section>
 
-        // Frequency selector
-        document.querySelectorAll('.frequency-selector').forEach(selector => {
-            selector.querySelectorAll('.frequency-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    selector.querySelectorAll('.frequency-btn').forEach(b => b.classList.remove('active'));
-                    btn.classList.add('active');
-                    currentFrequency[currentMode] = btn.dataset.freq;
-                    calculate();
-                });
-            });
-        });
+  <!-- ===== Growth inputs ===== -->
+  <section class="card" id="growth-inputs">
+    <div class="field">
+      <label for="g-balance">Starting balance</label>
+      <div class="input"><span class="affix">$</span><input id="g-balance" data-mode="growth" data-key="balance" data-kind="money" inputmode="decimal" autocomplete="off"></div>
+    </div>
+    <div class="field">
+      <label for="g-add">Regular addition <span class="hint">each period</span></label>
+      <div class="input"><span class="affix">$</span><input id="g-add" data-mode="growth" data-key="add" data-kind="money" inputmode="decimal" autocomplete="off"></div>
+    </div>
+    <div class="field">
+      <label>How often</label>
+      <div class="chips" data-mode="growth">
+        <button data-freq="yearly">Yearly</button>
+        <button data-freq="quarterly">Quarterly</button>
+        <button data-freq="monthly">Monthly</button>
+        <button data-freq="weekly">Weekly</button>
+      </div>
+      <div class="note" id="g-add-note"></div>
+    </div>
+    <div class="field-row field">
+      <div>
+        <label for="g-rate">Annual return</label>
+        <div class="input"><input id="g-rate" data-mode="growth" data-key="rate" data-kind="pct" inputmode="decimal" autocomplete="off"><span class="affix">%</span></div>
+        <input type="range" min="0" max="15" step="0.1" data-mode="growth" data-key="rate" aria-label="Annual return slider">
+      </div>
+      <div>
+        <label for="g-years">Years</label>
+        <div class="input"><input id="g-years" data-mode="growth" data-key="years" data-kind="years" inputmode="decimal" autocomplete="off"><span class="affix">yrs</span></div>
+        <input type="range" min="1" max="50" step="1" data-mode="growth" data-key="years" aria-label="Years slider">
+      </div>
+    </div>
+    <div class="field">
+      <label for="g-inflation">Inflation <span class="hint">for today's-dollars view</span></label>
+      <div class="input"><input id="g-inflation" data-mode="growth" data-key="inflation" data-kind="pct" inputmode="decimal" autocomplete="off"><span class="affix">%</span></div>
+    </div>
+  </section>
 
-        // Input listeners
-        document.querySelectorAll('input').forEach(input => {
-            input.addEventListener('input', calculate);
-        });
+  <!-- ===== Withdrawal inputs ===== -->
+  <section class="card hidden" id="withdrawal-inputs">
+    <div class="field">
+      <label for="w-balance">Starting balance</label>
+      <div class="input"><span class="affix">$</span><input id="w-balance" data-mode="withdrawal" data-key="balance" data-kind="money" inputmode="decimal" autocomplete="off"></div>
+    </div>
+    <div class="field">
+      <label for="w-amount">Withdrawal <span class="hint">per year</span></label>
+      <div class="input"><span class="affix">$</span><input id="w-amount" data-mode="withdrawal" data-key="amount" data-kind="money" inputmode="decimal" autocomplete="off"></div>
+    </div>
+    <div class="field">
+      <label>Paid out</label>
+      <div class="chips" data-mode="withdrawal">
+        <button data-freq="yearly">Yearly</button>
+        <button data-freq="quarterly">Quarterly</button>
+        <button data-freq="monthly">Monthly</button>
+        <button data-freq="weekly">Weekly</button>
+      </div>
+      <div class="note" id="w-amount-note"></div>
+    </div>
+    <div class="field-row field">
+      <div>
+        <label for="w-rate">Annual return</label>
+        <div class="input"><input id="w-rate" data-mode="withdrawal" data-key="rate" data-kind="pct" inputmode="decimal" autocomplete="off"><span class="affix">%</span></div>
+        <input type="range" min="0" max="15" step="0.1" data-mode="withdrawal" data-key="rate" aria-label="Annual return slider">
+      </div>
+      <div>
+        <label for="w-years">Years</label>
+        <div class="input"><input id="w-years" data-mode="withdrawal" data-key="years" data-kind="years" inputmode="decimal" autocomplete="off"><span class="affix">yrs</span></div>
+        <input type="range" min="1" max="50" step="1" data-mode="withdrawal" data-key="years" aria-label="Years slider">
+      </div>
+    </div>
+    <div class="field">
+      <label for="w-inflation">Raise withdrawals for inflation</label>
+      <div class="input"><input id="w-inflation" data-mode="withdrawal" data-key="inflation" data-kind="pct" inputmode="decimal" autocomplete="off"><span class="affix">%</span></div>
+    </div>
+  </section>
 
-        // Frequency multipliers
-        const frequencyMultipliers = {
-            yearly: 1,
-            quarterly: 4,
-            monthly: 12,
-            weekly: 52
-        };
+  <!-- ===== Chart ===== -->
+  <section class="card">
+    <div class="card-title">
+      <span>Over time</span>
+      <div class="tabs" id="view-tabs">
+        <button class="active" data-view="balance">Balance</button>
+        <button data-view="yearly">Each year</button>
+      </div>
+    </div>
+    <div class="readout">
+      <div>
+        <div class="readout-year" id="ro-year">Year 20</div>
+        <div class="readout-main" id="ro-main">$0</div>
+      </div>
+      <div class="readout-side" id="ro-side"></div>
+    </div>
+    <div class="chart" id="chart"></div>
+    <div class="chart-foot">
+      <div class="legend" id="legend"></div>
+      <label class="toggle"><input type="checkbox" id="compare"><span class="switch"></span>Compare ±2%</label>
+    </div>
+  </section>
 
-        function calculate() {
-            if (currentMode === 'growth') {
-                calculateGrowth();
-            } else {
-                calculateWithdrawal();
-            }
+  <!-- ===== Insights ===== -->
+  <section class="card">
+    <div class="card-title"><span>Insights</span></div>
+    <div class="insights" id="insights"></div>
+  </section>
+
+  <!-- ===== Table ===== -->
+  <details class="card" id="table-card">
+    <summary>
+      <span>Year by year</span>
+      <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+    </summary>
+    <div class="table-wrap">
+      <table>
+        <thead><tr id="table-head"></tr></thead>
+        <tbody id="table-body"></tbody>
+      </table>
+    </div>
+  </details>
+
+  <button class="reset" id="reset">Reset to defaults</button>
+  <p class="foot">Estimates only. Returns are assumed steady and compounded at the chosen frequency.<br>Your inputs are saved on this device.</p>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ================= State ================= */
+  const FREQ = { yearly: 1, quarterly: 4, monthly: 12, weekly: 52 };
+  const FREQ_NOUN = { yearly: 'year', quarterly: 'quarter', monthly: 'month', weekly: 'week' };
+  const DEFAULTS = {
+    growth: { balance: 0, add: 1000, freq: 'monthly', rate: 7, years: 20, inflation: 2.5 },
+    withdrawal: { balance: 1500000, amount: 70000, freq: 'yearly', rate: 3, years: 30, inflation: 0 }
+  };
+  const STORE_KEY = 'compound-calc-v2';
+
+  let state = {
+    mode: 'growth',
+    view: 'balance',
+    compare: false,
+    growth: { ...DEFAULTS.growth },
+    withdrawal: { ...DEFAULTS.withdrawal }
+  };
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE_KEY));
+    if (saved && saved.growth && saved.withdrawal) {
+      state = { ...state, ...saved,
+        growth: { ...DEFAULTS.growth, ...saved.growth },
+        withdrawal: { ...DEFAULTS.withdrawal, ...saved.withdrawal } };
+    }
+  } catch (e) { /* storage unavailable */ }
+  const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {} };
+
+  /* ================= Formatting ================= */
+  const fmtCents = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fmtWhole = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+  const fmtNum = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
+  const money = v => fmtWhole.format(Math.round(v || 0));
+  const moneyCents = v => fmtCents.format(v || 0);
+  function compact(v) {
+    const a = Math.abs(v);
+    if (a >= 1e9) return '$' + +(v / 1e9).toFixed(a >= 1e10 ? 0 : 1) + 'B';
+    if (a >= 1e6) return '$' + +(v / 1e6).toFixed(a >= 1e7 ? 1 : 2) + 'M';
+    if (a >= 1e3) return '$' + +(v / 1e3).toFixed(a >= 1e5 ? 0 : 1) + 'K';
+    return '$' + Math.round(v);
+  }
+  function yearsText(y) {
+    const whole = Math.floor(y + 1e-9);
+    const months = Math.round((y - whole) * 12);
+    if (months === 0 || months === 12) return `${months === 12 ? whole + 1 : whole} yr${whole === 1 ? '' : 's'}`;
+    if (whole === 0) return `${months} mo`;
+    return `${whole} yr${whole === 1 ? '' : 's'} ${months} mo`;
+  }
+  const num = s => { const v = parseFloat(String(s).replace(/[^0-9.\-]/g, '')); return isFinite(v) ? v : 0; };
+
+  /* ================= Math =================
+     Same compounding as the original version:
+     Growth: each period, balance = balance × (1 + rate/periods) + addition.
+     Withdrawal: annual amount split across periods; each period
+     balance = balance × (1 + rate/periods) − payment; payment grows with inflation each period. */
+  function simGrowth(p, rateOverride) {
+    const ppy = FREQ[p.freq];
+    const r = (rateOverride != null ? rateOverride : p.rate) / 100 / ppy;
+    const total = Math.max(0, Math.round(p.years * ppy));
+    let bal = p.balance, contributed = p.balance, yC = 0, yI = 0;
+    const rows = [{ year: 0, balance: bal, contributed, interest: 0, yA: 0, yB: 0 }];
+    for (let i = 1; i <= total; i++) {
+      const int = bal * r;
+      bal = bal + int + p.add;
+      contributed += p.add; yC += p.add; yI += int;
+      if (i % ppy === 0 || i === total) {
+        rows.push({ year: i / ppy, balance: bal, contributed, interest: bal - contributed, yA: yC, yB: yI });
+        yC = 0; yI = 0;
+      }
+    }
+    return rows;
+  }
+
+  function simWithdrawal(p, rateOverride, amountOverride) {
+    const ppy = FREQ[p.freq];
+    const r = (rateOverride != null ? rateOverride : p.rate) / 100 / ppy;
+    const inf = p.inflation / 100 / ppy;
+    const total = Math.max(0, Math.round(p.years * ppy));
+    let bal = p.balance;
+    let pay = (amountOverride != null ? amountOverride : p.amount) / ppy;
+    let withdrawn = 0, interest = 0, yW = 0, yI = 0, depletedAt = null;
+    const rows = [{ year: 0, balance: bal, withdrawn: 0, interestTotal: 0, yA: 0, yB: 0 }];
+    for (let i = 1; i <= total; i++) {
+      const int = bal * r;
+      bal += int; interest += int; yI += int;
+      const take = Math.min(pay, bal);
+      bal -= pay;
+      withdrawn += take; yW += take;
+      if (bal <= 0) {
+        bal = 0; depletedAt = i / ppy;
+        rows.push({ year: i / ppy, balance: 0, withdrawn, interestTotal: interest, yA: yW, yB: yI });
+        break;
+      }
+      pay *= (1 + inf);
+      if (i % ppy === 0 || i === total) {
+        rows.push({ year: i / ppy, balance: bal, withdrawn, interestTotal: interest, yA: yW, yB: yI });
+        yW = 0; yI = 0;
+      }
+    }
+    // keep the chart on the full timeline after the money runs out
+    if (depletedAt != null) {
+      for (let y = Math.floor(depletedAt) + 1; y <= p.years; y++) {
+        if (y > depletedAt) rows.push({ year: y, balance: 0, withdrawn, interestTotal: interest, yA: 0, yB: 0 });
+      }
+    }
+    return { rows, depletedAt, withdrawn, interest, endBalance: bal };
+  }
+
+  // Largest yearly withdrawal that lasts the full duration
+  function sustainableWithdrawal(p) {
+    if (p.balance <= 0 || p.years <= 0) return 0;
+    const lasts = a => simWithdrawal(p, null, a).depletedAt === null;
+    let lo = 0, hi = p.balance;
+    for (let k = 0; k < 40 && lasts(hi); k++) hi *= 2;
+    for (let k = 0; k < 50; k++) { const mid = (lo + hi) / 2; if (lasts(mid)) lo = mid; else hi = mid; }
+    return lo;
+  }
+
+  /* ================= DOM helpers ================= */
+  const $ = id => document.getElementById(id);
+  const css = getComputedStyle(document.documentElement);
+  const C = name => css.getPropertyValue(name).trim();
+
+  function syncInputs() {
+    document.querySelectorAll('input[data-key]').forEach(el => {
+      const v = state[el.dataset.mode][el.dataset.key];
+      if (el.type === 'range') { el.value = v; paintRange(el); return; }
+      if (document.activeElement === el) return;
+      el.value = el.dataset.kind === 'money' ? fmtNum.format(v) : String(v);
+    });
+    document.querySelectorAll('.chips').forEach(group => {
+      const f = state[group.dataset.mode].freq;
+      group.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.freq === f));
+    });
+  }
+  function paintRange(el) {
+    const p = (el.value - el.min) / (el.max - el.min) * 100;
+    el.style.setProperty('--p', Math.max(0, Math.min(100, p)) + '%');
+  }
+
+  /* ================= Count-up animation for hero ================= */
+  let heroShown = null, heroAnim = 0;
+  function animateHero(target) {
+    cancelAnimationFrame(heroAnim);
+    const from = heroShown == null ? target * 0.85 : heroShown;
+    const t0 = performance.now(), dur = 450;
+    const step = now => {
+      const t = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - t, 3);
+      heroShown = from + (target - from) * e;
+      $('hero-value').textContent = moneyCents(heroShown);
+      if (t < 1) heroAnim = requestAnimationFrame(step); else heroShown = target;
+    };
+    heroAnim = requestAnimationFrame(step);
+  }
+
+  /* ================= Chart (dependency-free SVG) ================= */
+  const chartEl = $('chart');
+  const NS = 'http://www.w3.org/2000/svg';
+  let chartData = null, shownData = null, chartAnim = 0, scrubIndex = null;
+
+  function niceMax(v) {
+    if (v <= 0) return 1;
+    const exp = Math.pow(10, Math.floor(Math.log10(v)));
+    const f = v / exp;
+    const nf = f <= 1 ? 1 : f <= 1.5 ? 1.5 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 3 ? 3 : f <= 4 ? 4 : f <= 5 ? 5 : f <= 6 ? 6 : f <= 8 ? 8 : 10;
+    return nf * exp;
+  }
+  function el(tag, attrs, parent) {
+    const n = document.createElementNS(NS, tag);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+
+  // Build series for current mode/view
+  function buildChartData(model) {
+    const rows = model.rows;
+    const g = state.mode === 'growth';
+    const pts = rows.map(r => ({
+      year: r.year,
+      a: g ? r.contributed : r.withdrawn,   // apricot / clay line
+      bal: r.balance,
+      yA: r.yA, yB: r.yB,
+      hi: null, lo: null
+    }));
+    if (state.compare && model.hi && model.lo) {
+      pts.forEach((p, i) => {
+        p.hi = model.hi[Math.min(i, model.hi.length - 1)].balance;
+        p.lo = model.lo[Math.min(i, model.lo.length - 1)].balance;
+        if (i >= model.lo.length) p.lo = 0;
+      });
+    }
+    let maxY;
+    if (state.view === 'balance') {
+      maxY = Math.max(...pts.map(p => Math.max(p.bal, g ? p.a : 0, p.hi || 0, p.lo || 0)));
+    } else {
+      maxY = Math.max(...pts.slice(1).map(p => g ? p.yA + Math.max(0, p.yB) : Math.max(p.yA, p.yB)), 0);
+    }
+    return { pts, maxY: niceMax(maxY * 1.04), maxYear: Math.max(1, rows[rows.length - 1].year), view: state.view, mode: state.mode, compare: state.compare };
+  }
+
+  function lerpData(a, b, t) {
+    if (!a || a.view !== b.view || a.mode !== b.mode) return b;
+    const L = (x, y) => x + (y - x) * t;
+    const lastA = a.pts[a.pts.length - 1];
+    return { ...b,
+      maxY: L(a.maxY, b.maxY),
+      pts: b.pts.map((p, i) => {
+        const q = a.pts[i] || { ...lastA, bal: 0, a: lastA.a, yA: 0, yB: 0 };
+        return { year: p.year, a: L(q.a, p.a), bal: L(q.bal, p.bal), yA: L(q.yA, p.yA), yB: L(q.yB, p.yB),
+          hi: p.hi == null ? null : L(q.hi == null ? p.bal : q.hi, p.hi),
+          lo: p.lo == null ? null : L(q.lo == null ? p.bal : q.lo, p.lo) };
+      })
+    };
+  }
+
+  function setChart(model) {
+    const next = buildChartData(model);
+    const prev = shownData;
+    chartData = next;
+    cancelAnimationFrame(chartAnim);
+    if (!prev || prev.view !== next.view || prev.mode !== next.mode) {
+      // entrance: grow from baseline
+      const zero = { ...next, pts: next.pts.map(p => ({ ...p, a: 0, bal: 0, yA: 0, yB: 0, hi: p.hi == null ? null : 0, lo: p.lo == null ? null : 0 })) };
+      animateChart(zero, next, 650);
+    } else {
+      animateChart(prev, next, 380);
+    }
+  }
+  function animateChart(from, to, dur) {
+    const t0 = performance.now();
+    const step = now => {
+      const t = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - t, 3);
+      shownData = t < 1 ? lerpData(from, to, e) : to;
+      drawChart(shownData);
+      if (t < 1) chartAnim = requestAnimationFrame(step);
+    };
+    chartAnim = requestAnimationFrame(step);
+  }
+
+  function drawChart(d) {
+    const W = chartEl.clientWidth || 320, H = chartEl.clientHeight || 230;
+    const pad = { l: 44, r: 8, t: 8, b: 22 };
+    const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+    const g = d.mode === 'growth';
+    const X = yr => pad.l + (yr / d.maxYear) * iw;
+    const Y = v => pad.t + ih - Math.max(0, Math.min(1, v / d.maxY)) * ih;
+
+    chartEl.innerHTML = '';
+    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none' }, chartEl);
+    const defs = el('defs', {}, svg);
+    const grad = (id, color, a1, a2) => {
+      const lg = el('linearGradient', { id, x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+      el('stop', { offset: '0%', 'stop-color': color, 'stop-opacity': a1 }, lg);
+      el('stop', { offset: '100%', 'stop-color': color, 'stop-opacity': a2 }, lg);
+    };
+    grad('gGreen', C('--green'), .55, .18);
+    grad('gApricot', C('--apricot'), .75, .45);
+
+    // grid + y labels
+    const gridG = el('g', { class: 'grid' }, svg), axisG = el('g', { class: 'axis' }, svg);
+    for (let k = 0; k <= 4; k++) {
+      const v = d.maxY * k / 4, y = Y(v);
+      el('line', { x1: pad.l, x2: W - pad.r, y1: y, y2: y, 'stroke-dasharray': k === 0 ? '' : '2 4' }, gridG);
+      const t = el('text', { x: pad.l - 8, y: y + 3.5, 'text-anchor': 'end' }, axisG);
+      t.textContent = compact(v);
+    }
+    // x labels
+    const span = d.maxYear;
+    const stepYr = span <= 6 ? 1 : span <= 12 ? 2 : span <= 25 ? 5 : 10;
+    if (d.view === 'balance') {
+      for (let yr = 0; yr <= span + 1e-9; yr += stepYr) {
+        const t = el('text', { x: X(yr), y: H - 6, 'text-anchor': yr === 0 ? 'start' : 'middle' }, axisG);
+        t.textContent = yr === 0 ? 'Now' : 'Yr ' + yr;
+      }
+    } else {
+      const nb = Math.max(1, d.pts.length - 1), sl = iw / nb;
+      for (let k = 1; k <= nb; k++) {
+        if (k !== 1 && k % stepYr !== 0) continue;
+        const t = el('text', { x: pad.l + sl * (k - 0.5), y: H - 6, 'text-anchor': 'middle' }, axisG);
+        t.textContent = 'Yr ' + fmtNum.format(Math.round(d.pts[k].year * 10) / 10);
+      }
+    }
+
+    const pts = d.pts;
+    const line = (key) => pts.map((p, i) => `${i ? 'L' : 'M'}${X(p.year).toFixed(1)},${Y(p[key]).toFixed(1)}`).join('');
+
+    if (d.view === 'balance') {
+      if (g) {
+        // contributions band (apricot), interest band (green) stacked on top
+        const contribArea = line('a') + `L${X(pts[pts.length - 1].year)},${Y(0)}L${X(0)},${Y(0)}Z`;
+        const balTop = line('bal');
+        const back = pts.slice().reverse().map(p => `L${X(p.year).toFixed(1)},${Y(p.a).toFixed(1)}`).join('');
+        el('path', { d: balTop + back + 'Z', fill: 'url(#gGreen)' }, svg);
+        el('path', { d: contribArea, fill: 'url(#gApricot)' }, svg);
+        el('path', { d: line('a'), fill: 'none', stroke: C('--apricot-deep'), 'stroke-width': 1.5, 'stroke-linejoin': 'round' }, svg);
+      } else {
+        const balArea = line('bal') + `L${X(pts[pts.length - 1].year)},${Y(0)}L${X(0)},${Y(0)}Z`;
+        el('path', { d: balArea, fill: 'url(#gGreen)' }, svg);
+      }
+      if (d.compare && pts[0].hi != null) {
+        el('path', { d: line('hi'), fill: 'none', stroke: C('--green-deep'), 'stroke-width': 1.5, 'stroke-dasharray': '4 4', opacity: .65 }, svg);
+        el('path', { d: line('lo'), fill: 'none', stroke: C('--green-deep'), 'stroke-width': 1.5, 'stroke-dasharray': '1.5 3.5', opacity: .65 }, svg);
+      }
+      el('path', { d: line('bal'), fill: 'none', stroke: C('--green-deep'), 'stroke-width': 2.6, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, svg);
+    } else {
+      const bars = pts.slice(1);
+      const n = Math.max(1, bars.length);
+      const slot = iw / n, bw = Math.max(2, Math.min(26, slot * 0.68));
+      bars.forEach((p, i) => {
+        const cx = pad.l + slot * (i + 0.5);
+        if (g) {
+          const hA = Y(0) - Y(p.yA), hB = Y(0) - Y(Math.max(0, p.yB));
+          el('rect', { x: cx - bw / 2, y: Y(p.yA), width: bw, height: Math.max(0, hA), rx: Math.min(3, bw / 3), fill: C('--apricot') }, svg);
+          el('rect', { x: cx - bw / 2, y: Y(p.yA) - hB, width: bw, height: Math.max(0, hB), rx: Math.min(3, bw / 3), fill: C('--green') }, svg);
+        } else {
+          const half = bw / 2;
+          el('rect', { x: cx - half, y: Y(p.yA), width: half - 0.5, height: Math.max(0, Y(0) - Y(p.yA)), rx: Math.min(2, half / 3), fill: C('--clay') }, svg);
+          el('rect', { x: cx + 0.5, y: Y(Math.max(0, p.yB)), width: half - 0.5, height: Math.max(0, Y(0) - Y(Math.max(0, p.yB))), rx: Math.min(2, half / 3), fill: C('--green') }, svg);
         }
+      });
+      // remap X for scrub in bar view
+      d._barX = i => pad.l + slot * (i - 0.5);
+    }
 
-        function calculateGrowth() {
-            const startBalance = parseFloat(document.getElementById('growth-balance').value) || 0;
-            const annualRate = (parseFloat(document.getElementById('growth-rate').value) || 0) / 100;
-            const years = parseFloat(document.getElementById('growth-duration').value) || 0;
-            const addition = parseFloat(document.getElementById('growth-addition').value) || 0;
-            const freq = currentFrequency.growth;
-            const periodsPerYear = frequencyMultipliers[freq];
-            
-            const ratePerPeriod = annualRate / periodsPerYear;
-            const totalPeriods = years * periodsPerYear;
-            
-            let balance = startBalance;
-            
-            for (let i = 0; i < totalPeriods; i++) {
-                balance = balance * (1 + ratePerPeriod) + addition;
-            }
-            
-            const totalContributions = startBalance + (addition * totalPeriods);
-            const profit = balance - totalContributions;
-            
-            document.getElementById('result-label-1').textContent = 'Investment Value';
-            document.getElementById('result-value-1').textContent = formatCurrency(balance);
-            document.getElementById('result-label-2').textContent = 'Contributions';
-            document.getElementById('result-value-2').textContent = formatCurrency(totalContributions);
-            document.getElementById('result-label-3').textContent = 'Profit';
-            document.getElementById('result-value-3').textContent = formatCurrency(profit);
-        }
+    // scrub marker
+    const idx = scrubIndex == null ? pts.length - 1 : Math.min(scrubIndex, pts.length - 1);
+    if (d.view === 'balance') {
+      const p = pts[idx], x = X(p.year);
+      el('line', { x1: x, x2: x, y1: pad.t, y2: Y(0), stroke: C('--ink-2'), 'stroke-width': 1, 'stroke-dasharray': '3 3', opacity: .45 }, svg);
+      if (g) el('circle', { cx: x, cy: Y(p.a), r: 4, fill: '#fff', stroke: C('--apricot-deep'), 'stroke-width': 2 }, svg);
+      el('circle', { cx: x, cy: Y(p.bal), r: 5, fill: '#fff', stroke: C('--green-deep'), 'stroke-width': 2.5 }, svg);
+    } else if (idx > 0) {
+      const n = pts.length - 1, slot = iw / n;
+      el('rect', { x: pad.l + slot * (idx - 1), y: pad.t, width: slot, height: ih, fill: C('--ink'), opacity: .05, rx: 4 }, svg);
+    }
 
-        function calculateWithdrawal() {
-            const startBalance = parseFloat(document.getElementById('withdrawal-balance').value) || 0;
-            const annualRate = (parseFloat(document.getElementById('withdrawal-rate').value) || 0) / 100;
-            const years = parseFloat(document.getElementById('withdrawal-duration').value) || 0;
-            const withdrawal = parseFloat(document.getElementById('withdrawal-amount').value) || 0;
-            const inflation = (parseFloat(document.getElementById('withdrawal-inflation').value) || 0) / 100;
-            const freq = currentFrequency.withdrawal;
-            const periodsPerYear = frequencyMultipliers[freq];
-            
-            const ratePerPeriod = annualRate / periodsPerYear;
-            const inflationPerPeriod = inflation / periodsPerYear;
-            const totalPeriods = years * periodsPerYear;
-            
-            let balance = startBalance;
-            let currentWithdrawal = withdrawal / periodsPerYear;
-            let totalWithdrawn = 0;
-            let timeToZero = totalPeriods;
-            
-            for (let i = 0; i < totalPeriods; i++) {
-                balance = balance * (1 + ratePerPeriod) - currentWithdrawal;
-                totalWithdrawn += currentWithdrawal;
-                
-                if (balance <= 0 && timeToZero === totalPeriods) {
-                    timeToZero = i;
-                    balance = 0;
-                    break;
-                }
-                
-                currentWithdrawal *= (1 + inflationPerPeriod);
-            }
-            
-            document.getElementById('result-label-1').textContent = 'Ending Balance';
-            document.getElementById('result-value-1').textContent = formatCurrency(Math.max(0, balance));
-            document.getElementById('result-label-2').textContent = 'Total Withdrawal';
-            document.getElementById('result-value-2').textContent = formatCurrency(totalWithdrawn);
-            document.getElementById('result-label-3').textContent = 'Time to Zero';
-            document.getElementById('result-value-3').textContent = timeToZero >= totalPeriods ? 
-                `${years}+ years` : `${Math.ceil(timeToZero / periodsPerYear)} years`;
-        }
+    // interaction layer
+    const hit = el('rect', { x: pad.l, y: 0, width: iw, height: H, fill: 'transparent' }, svg);
+    const pick = ev => {
+      const rect = svg.getBoundingClientRect();
+      const px = (ev.clientX - rect.left) * (W / rect.width);
+      let i;
+      if (d.view === 'balance') {
+        const yr = (px - pad.l) / iw * d.maxYear;
+        i = 0; let best = Infinity;
+        pts.forEach((p, k) => { const dd = Math.abs(p.year - yr); if (dd < best) { best = dd; i = k; } });
+      } else {
+        const n = pts.length - 1;
+        i = Math.min(n, Math.max(1, Math.floor((px - pad.l) / (iw / n)) + 1));
+      }
+      if (i !== scrubIndex) { scrubIndex = i; drawChart(shownData); updateReadout(); highlightRow(); }
+    };
+    hit.addEventListener('pointerdown', pick);
+    hit.addEventListener('pointermove', ev => { if (ev.pointerType === 'mouse' || ev.buttons) pick(ev); });
+    hit.addEventListener('pointerleave', ev => { if (ev.pointerType === 'mouse') { scrubIndex = null; drawChart(shownData); updateReadout(); highlightRow(); } });
+  }
 
-        function formatCurrency(value) {
-            return new Intl.NumberFormat('en-US', {
-                style: 'currency',
-                currency: 'USD',
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2
-            }).format(value);
-        }
+  let lastModel = null;
+  function updateReadout() {
+    if (!lastModel) return;
+    const rows = lastModel.rows;
+    const g = state.mode === 'growth';
+    let i = scrubIndex == null ? rows.length - 1 : Math.min(scrubIndex, rows.length - 1);
+    if (state.view === 'yearly' && i === 0) i = Math.min(1, rows.length - 1);
+    const r = rows[i];
+    const yearLabel = r.year === 0 ? 'Today' : `Year ${fmtNum.format(Math.round(r.year * 100) / 100)}`;
+    $('ro-year').textContent = state.view === 'yearly' ? `During ${yearLabel.toLowerCase()}` : yearLabel;
+    const dot = c => `<i class="dot" style="background:${C(c)}"></i>`;
+    if (state.view === 'balance') {
+      $('ro-main').textContent = money(r.balance);
+      $('ro-side').innerHTML = g
+        ? `<span>${dot('--apricot')}Put in ${money(r.contributed)}</span><br><span>${dot('--green')}Interest ${money(r.interest)}</span>`
+        : `<span>${dot('--clay')}Withdrawn ${money(r.withdrawn)}</span><br><span>${dot('--green')}Interest ${money(r.interestTotal)}</span>`;
+    } else {
+      $('ro-main').textContent = g ? money(r.yA + r.yB) : money(r.yA);
+      $('ro-side').innerHTML = g
+        ? `<span>${dot('--apricot')}Added ${money(r.yA)}</span><br><span>${dot('--green')}Earned ${money(r.yB)}</span>`
+        : `<span>${dot('--clay')}Withdrawn ${money(r.yA)}</span><br><span>${dot('--green')}Earned ${money(r.yB)}</span>`;
+    }
+    if (state.compare && state.view === 'balance' && lastModel.hi) {
+      const hi = lastModel.hi[Math.min(i, lastModel.hi.length - 1)].balance;
+      const lo = i < lastModel.lo.length ? lastModel.lo[i].balance : 0;
+      const rp = state[state.mode].rate;
+      $('ro-side').innerHTML += `<br><span style="color:var(--muted)">${fmtNum.format(rp + 2)}%: ${compact(hi)} · ${fmtNum.format(Math.max(0, rp - 2))}%: ${compact(lo)}</span>`;
+    }
+  }
 
-        // Build Graph
-        document.getElementById('build-graph').addEventListener('click', () => {
-            const chartContainer = document.getElementById('chart-container');
-            chartContainer.classList.add('visible');
-            chartContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            buildChart();
-        });
+  function renderLegend() {
+    const g = state.mode === 'growth';
+    const dot = c => `<i class="dot" style="background:${C(c)}"></i>`;
+    let h = state.view === 'balance'
+      ? (g ? `<span>${dot('--apricot')}Your money</span><span>${dot('--green')}Interest</span>`
+           : `<span>${dot('--green')}Balance left</span>`)
+      : (g ? `<span>${dot('--apricot')}Added</span><span>${dot('--green')}Interest earned</span>`
+           : `<span>${dot('--clay')}Withdrawn</span><span>${dot('--green')}Interest earned</span>`);
+    if (state.compare && state.view === 'balance') h += `<span><i class="dash"></i>±2%</span>`;
+    $('legend').innerHTML = h;
+  }
 
-        // Value by Year
-        document.getElementById('value-by-year').addEventListener('click', () => {
-            const tableContainer = document.getElementById('year-table-container');
-            tableContainer.classList.add('visible');
-            tableContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            buildYearTable();
-        });
+  /* ================= Table ================= */
+  function renderTable(model) {
+    const g = state.mode === 'growth';
+    $('table-head').innerHTML = g
+      ? '<th>Year</th><th>Balance</th><th>Put in</th><th>Interest</th>'
+      : '<th>Year</th><th>Balance</th><th>Withdrawn</th><th>Interest</th>';
+    $('table-body').innerHTML = model.rows.map((r, i) => {
+      const yr = r.year === 0 ? 'Now' : fmtNum.format(Math.round(r.year * 100) / 100);
+      return g
+        ? `<tr data-i="${i}"><td>${yr}</td><td class="bal">${money(r.balance)}</td><td>${money(r.contributed)}</td><td>${money(r.yB)}</td></tr>`
+        : `<tr data-i="${i}" class="${r.balance <= 0 ? 'zero' : ''}"><td>${yr}</td><td class="bal">${money(r.balance)}</td><td>${money(r.yA)}</td><td>${money(r.yB)}</td></tr>`;
+    }).join('');
+    highlightRow();
+  }
+  function highlightRow() {
+    document.querySelectorAll('#table-body tr').forEach(tr => tr.classList.toggle('sel', scrubIndex != null && +tr.dataset.i === scrubIndex));
+  }
+  $('table-body').addEventListener('click', e => {
+    const tr = e.target.closest('tr'); if (!tr) return;
+    scrubIndex = +tr.dataset.i;
+    if (shownData) drawChart(shownData);
+    updateReadout(); highlightRow();
+    $('chart').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
 
-        function buildYearTable() {
-            const tableBody = document.getElementById('year-table-body');
-            const col3Header = document.getElementById('col-3-header');
-            
-            tableBody.innerHTML = '';
-            
-            let data;
-            if (currentMode === 'growth') {
-                col3Header.textContent = 'Contributions';
-                data = generateGrowthYearData();
-            } else {
-                col3Header.textContent = 'Withdrawals';
-                data = generateWithdrawalYearData();
-            }
-            
-            data.forEach(row => {
-                const tr = document.createElement('tr');
-                tr.innerHTML = `
-                    <td class="year-col">${row.year}</td>
-                    <td class="balance-col">${formatCurrency(row.balance)}</td>
-                    <td class="contrib-col">${formatCurrency(row.cumulative)}</td>
-                `;
-                tableBody.appendChild(tr);
-            });
-        }
+  /* ================= Insights ================= */
+  const icon = (emoji, bg) => `<div class="insight-icon" style="background:${bg}">${emoji}</div>`;
+  function insight(emoji, bg, html) { return `<div class="insight">${icon(emoji, bg)}<div class="insight-text">${html}</div></div>`; }
 
-        function generateGrowthYearData() {
-            const startBalance = parseFloat(document.getElementById('growth-balance').value) || 0;
-            const annualRate = (parseFloat(document.getElementById('growth-rate').value) || 0) / 100;
-            const years = parseFloat(document.getElementById('growth-duration').value) || 0;
-            const addition = parseFloat(document.getElementById('growth-addition').value) || 0;
-            const freq = currentFrequency.growth;
-            const periodsPerYear = frequencyMultipliers[freq];
-            
-            const ratePerPeriod = annualRate / periodsPerYear;
-            
-            const data = [];
-            let balance = startBalance;
-            let totalContributions = startBalance;
-            
-            data.push({
-                year: 0,
-                balance: balance,
-                cumulative: totalContributions
-            });
-            
-            for (let year = 1; year <= years; year++) {
-                for (let period = 0; period < periodsPerYear; period++) {
-                    balance = balance * (1 + ratePerPeriod) + addition;
-                    totalContributions += addition;
-                }
-                
-                data.push({
-                    year: year,
-                    balance: balance,
-                    cumulative: totalContributions
-                });
-            }
-            
-            return data;
-        }
+  function growthInsights(p, rows) {
+    const out = [];
+    const final = rows[rows.length - 1];
+    // Milestones
+    const targets = [10e3, 25e3, 50e3, 100e3, 250e3, 500e3, 1e6, 2e6, 5e6, 10e6].filter(t => t > p.balance);
+    const reached = [], notYet = [];
+    targets.forEach(t => {
+      const k = rows.findIndex(r => r.balance >= t);
+      if (k > 0) {
+        const a = rows[k - 1], b = rows[k];
+        const yr = a.year + (b.year - a.year) * ((t - a.balance) / (b.balance - a.balance || 1));
+        reached.push({ t, yr });
+      } else notYet.push(t);
+    });
+    const show = reached.slice(-4);
+    let ms = show.map(m => `<div class="milestone"><div class="m-amt">${compact(m.t)}</div><div class="m-yr">${m.yr < 1 ? 'Under 1 yr' : 'Year ' + Math.ceil(m.yr - 1e-9)}</div></div>`).join('');
+    if (notYet.length) ms += `<div class="milestone off"><div class="m-amt">${compact(notYet[0])}</div><div class="m-yr">Not yet</div></div>`;
+    if (ms) out.push(`<div><div class="insight-text" style="margin:0 2px 8px;font-weight:600;color:var(--ink)">Milestones</div><div class="milestones">${ms}</div></div>`);
 
-        function generateWithdrawalYearData() {
-            const startBalance = parseFloat(document.getElementById('withdrawal-balance').value) || 0;
-            const annualRate = (parseFloat(document.getElementById('withdrawal-rate').value) || 0) / 100;
-            const years = parseFloat(document.getElementById('withdrawal-duration').value) || 0;
-            const withdrawal = parseFloat(document.getElementById('withdrawal-amount').value) || 0;
-            const inflation = (parseFloat(document.getElementById('withdrawal-inflation').value) || 0) / 100;
-            const freq = currentFrequency.withdrawal;
-            const periodsPerYear = frequencyMultipliers[freq];
-            
-            const ratePerPeriod = annualRate / periodsPerYear;
-            const inflationPerPeriod = inflation / periodsPerYear;
-            
-            const data = [];
-            let balance = startBalance;
-            let currentWithdrawal = withdrawal / periodsPerYear;
-            let totalWithdrawn = 0;
-            
-            data.push({
-                year: 0,
-                balance: balance,
-                cumulative: totalWithdrawn
-            });
-            
-            for (let year = 1; year <= years; year++) {
-                for (let period = 0; period < periodsPerYear; period++) {
-                    balance = balance * (1 + ratePerPeriod) - currentWithdrawal;
-                    totalWithdrawn += currentWithdrawal;
-                    currentWithdrawal *= (1 + inflationPerPeriod);
-                    
-                    if (balance < 0) {
-                        balance = 0;
-                        break;
-                    }
-                }
-                
-                data.push({
-                    year: year,
-                    balance: Math.max(0, balance),
-                    cumulative: totalWithdrawn
-                });
-                
-                if (balance <= 0) break;
-            }
-            
-            return data;
-        }
+    // Crossover: interest beats contributions in a year
+    if (p.add > 0) {
+      const cross = rows.find(r => r.year > 0 && r.yB > r.yA && r.year === Math.floor(r.year));
+      out.push(cross
+        ? insight('🌱', 'var(--green-soft)', `By <b>year ${cross.year}</b>, your money earns more each year (<b>${money(cross.yB)}</b>) than you put in (<b>${money(cross.yA)}</b>).`)
+        : insight('🌱', 'var(--green-soft)', `Within ${yearsText(p.years)}, your yearly additions still outpace yearly interest. Interest catches up later, so time is your biggest lever.`));
+    }
 
-        function buildChart() {
-            const ctx = document.getElementById('myChart').getContext('2d');
-            
-            if (chartInstance) {
-                chartInstance.destroy();
-            }
+    // Today's dollars
+    if (p.inflation > 0) {
+      const real = final.balance / Math.pow(1 + p.inflation / 100, final.year);
+      out.push(insight('🧺', 'var(--apricot-soft)', `At ${fmtNum.format(p.inflation)}% inflation, <b>${money(final.balance)}</b> in ${yearsText(final.year)} buys what about <b>${money(real)}</b> buys today.`));
+    }
 
-            let data;
-            if (currentMode === 'growth') {
-                data = generateGrowthData();
-            } else {
-                data = generateWithdrawalData();
-            }
+    // Doubling + a nudge
+    if (p.rate > 0) {
+      const dbl = Math.log(2) / (FREQ[p.freq] * Math.log(1 + p.rate / 100 / FREQ[p.freq]));
+      out.push(insight('⏳', 'var(--bg-2)', `At ${fmtNum.format(p.rate)}%, any money left alone doubles about every <b>${fmtNum.format(Math.round(dbl * 10) / 10)} years</b>.`));
+    }
+    if (p.add > 0) {
+      const more = simGrowth({ ...p, add: p.add * 1.1 });
+      const diff = more[more.length - 1].balance - final.balance;
+      out.push(insight('✨', 'var(--green-soft)', `Adding 10% more each ${FREQ_NOUN[p.freq]} (<b>${money(p.add * 1.1)}</b>) would end <b>${money(diff)}</b> higher.`));
+    }
+    return out.join('');
+  }
 
-            chartInstance = new Chart(ctx, {
-                type: 'line',
-                data: {
-                    labels: data.labels,
-                    datasets: [{
-                        label: 'Balance',
-                        data: data.values,
-                        borderColor: '#34c759',
-                        backgroundColor: 'rgba(52, 199, 89, 0.1)',
-                        borderWidth: 2,
-                        tension: 0.4,
-                        pointRadius: 4,
-                        pointBackgroundColor: '#34c759'
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: true,
-                    plugins: {
-                        legend: {
-                            display: false
-                        }
-                    },
-                    scales: {
-                        y: {
-                            beginAtZero: true,
-                            ticks: {
-                                callback: function(value) {
-                                    return '$' + (value / 1000).toFixed(0) + 'K';
-                                }
-                            }
-                        },
-                        x: {
-                            title: {
-                                display: true,
-                                text: 'Years'
-                            }
-                        }
-                    }
-                }
-            });
-        }
+  function withdrawalInsights(p, w) {
+    const out = [];
+    const sus = sustainableWithdrawal(p);
+    if (w.depletedAt != null) {
+      out.push(insight('⚠️', 'var(--clay-soft)', `At this pace the money runs out after <b>${yearsText(w.depletedAt)}</b>, about ${yearsText(Math.max(0, p.years - w.depletedAt))} short of your ${yearsText(p.years)} goal.`));
+    } else {
+      out.push(insight('✅', 'var(--green-soft)', `Your money lasts the full <b>${yearsText(p.years)}</b>, with <b>${money(w.endBalance)}</b> left over.`));
+    }
+    if (sus > 0) {
+      out.push(insight('🎯', 'var(--apricot-soft)', `The most you could take is about <b>${money(sus)}/yr</b>${p.inflation > 0 ? ' (rising with inflation)' : ''} and still last ${yearsText(p.years)}.${p.amount > 0 ? ` That's ${sus >= p.amount ? '<b>' + money(sus - p.amount) + ' more</b>' : '<b>' + money(p.amount - sus) + ' less</b>'} than you have now.` : ''}`));
+    }
+    if (p.balance > 0) {
+      const pct = p.amount / p.balance * 100;
+      out.push(insight('📊', 'var(--bg-2)', `You're withdrawing <b>${fmtNum.format(Math.round(pct * 10) / 10)}%</b> of your starting balance in year one.`));
+    }
+    if (p.inflation > 0) {
+      const last = w.rows[w.rows.length - 1];
+      const ppy = FREQ[p.freq];
+      const finalYr = p.amount * Math.pow(1 + p.inflation / 100 / ppy, Math.max(0, Math.round(last.year * ppy) - ppy));
+      out.push(insight('🧺', 'var(--apricot-soft)', `With ${fmtNum.format(p.inflation)}% raises, the final year's withdrawal grows to about <b>${money(finalYr)}</b>.`));
+    }
+    return out.join('');
+  }
 
-        function generateGrowthData() {
-            const startBalance = parseFloat(document.getElementById('growth-balance').value) || 0;
-            const annualRate = (parseFloat(document.getElementById('growth-rate').value) || 0) / 100;
-            const years = parseFloat(document.getElementById('growth-duration').value) || 0;
-            const addition = parseFloat(document.getElementById('growth-addition').value) || 0;
-            const freq = currentFrequency.growth;
-            const periodsPerYear = frequencyMultipliers[freq];
-            
-            const ratePerPeriod = annualRate / periodsPerYear;
-            
-            const labels = [];
-            const values = [];
-            
-            let balance = startBalance;
-            labels.push(0);
-            values.push(balance);
-            
-            for (let year = 1; year <= years; year++) {
-                for (let period = 0; period < periodsPerYear; period++) {
-                    balance = balance * (1 + ratePerPeriod) + addition;
-                }
-                labels.push(year);
-                values.push(balance);
-            }
-            
-            return { labels, values };
-        }
+  /* ================= Main render ================= */
+  function render() {
+    const g = state.mode === 'growth';
+    const p = state[state.mode];
+    document.body.classList.toggle('withdraw-mode', !g);
+    $('growth-inputs').classList.toggle('hidden', !g);
+    $('withdrawal-inputs').classList.toggle('hidden', g);
+    $('mode').dataset.mode = state.mode;
+    document.querySelectorAll('#mode button').forEach(b => b.classList.toggle('active', b.dataset.mode === state.mode));
+    document.querySelectorAll('#view-tabs button').forEach(b => b.classList.toggle('active', b.dataset.view === state.view));
+    $('compare').checked = state.compare;
+    $('compare').closest('.toggle').classList.toggle('hidden', state.view !== 'balance');
 
-        function generateWithdrawalData() {
-            const startBalance = parseFloat(document.getElementById('withdrawal-balance').value) || 0;
-            const annualRate = (parseFloat(document.getElementById('withdrawal-rate').value) || 0) / 100;
-            const years = parseFloat(document.getElementById('withdrawal-duration').value) || 0;
-            const withdrawal = parseFloat(document.getElementById('withdrawal-amount').value) || 0;
-            const inflation = (parseFloat(document.getElementById('withdrawal-inflation').value) || 0) / 100;
-            const freq = currentFrequency.withdrawal;
-            const periodsPerYear = frequencyMultipliers[freq];
-            
-            const ratePerPeriod = annualRate / periodsPerYear;
-            const inflationPerPeriod = inflation / periodsPerYear;
-            
-            const labels = [];
-            const values = [];
-            
-            let balance = startBalance;
-            let currentWithdrawal = withdrawal / periodsPerYear;
-            
-            labels.push(0);
-            values.push(balance);
-            
-            for (let year = 1; year <= years; year++) {
-                for (let period = 0; period < periodsPerYear; period++) {
-                    balance = balance * (1 + ratePerPeriod) - currentWithdrawal;
-                    if (balance < 0) balance = 0;
-                    currentWithdrawal *= (1 + inflationPerPeriod);
-                }
-                labels.push(year);
-                values.push(Math.max(0, balance));
-                
-                if (balance <= 0) break;
-            }
-            
-            return { labels, values };
-        }
+    let model;
+    if (g) {
+      const rows = simGrowth(p);
+      model = { rows };
+      if (state.compare) { model.hi = simGrowth(p, p.rate + 2); model.lo = simGrowth(p, Math.max(0, p.rate - 2)); }
+      const f = rows[rows.length - 1];
+      const interest = f.balance - f.contributed;
+      $('hero-label').textContent = `Investment value in ${yearsText(f.year)}`;
+      animateHero(f.balance);
+      const mult = f.contributed > 0 ? f.balance / f.contributed : 0;
+      $('hero-sub').innerHTML = f.contributed > 0 ? `That's <b>${fmtNum.format(Math.round(mult * 100) / 100)}×</b> what you put in.` : '';
+      $('stat-a-label').textContent = 'You put in';
+      $('stat-b-label').textContent = 'Interest earned';
+      $('stat-a').textContent = moneyCents(f.contributed);
+      $('stat-b').textContent = moneyCents(interest);
+      $('dot-a').style.background = C('--apricot'); $('dot-b').style.background = C('--green');
+      const tot = Math.max(1e-9, f.contributed + Math.max(0, interest));
+      $('bar-a').style.cssText = `width:${f.contributed / tot * 100}%;background:${C('--apricot')}`;
+      $('bar-b').style.cssText = `width:${Math.max(0, interest) / tot * 100}%;background:${C('--green')}`;
+      const per = p.add * FREQ[p.freq];
+      $('g-add-note').textContent = p.add > 0 ? `${money(p.add)} every ${FREQ_NOUN[p.freq]} = ${money(per)} a year` : '';
+      $('insights').innerHTML = growthInsights(p, rows);
+    } else {
+      const w = simWithdrawal(p);
+      model = { rows: w.rows };
+      if (state.compare) { model.hi = simWithdrawal(p, p.rate + 2).rows; model.lo = simWithdrawal(p, Math.max(0, p.rate - 2)).rows; }
+      $('hero-label').textContent = `Ending balance after ${yearsText(p.years)}`;
+      animateHero(w.endBalance);
+      $('hero-sub').innerHTML = w.depletedAt != null
+        ? `<span style="color:var(--clay-deep)">Runs out in <b style="color:inherit">year ${Math.ceil(w.depletedAt - 1e-9)}</b> (${yearsText(w.depletedAt)})</span>`
+        : `Lasts the full <b>${yearsText(p.years)}</b>`;
+      $('stat-a-label').textContent = 'Total withdrawn';
+      $('stat-b-label').textContent = 'Interest earned';
+      $('stat-a').textContent = moneyCents(w.withdrawn);
+      $('stat-b').textContent = moneyCents(w.interest);
+      $('dot-a').style.background = C('--clay'); $('dot-b').style.background = C('--green');
+      const tot = Math.max(1e-9, p.balance + w.interest);
+      // Where the payouts + leftover came from: your savings vs growth
+      $('bar-a').style.cssText = `width:${p.balance / tot * 100}%;background:${C('--clay')}`;
+      $('bar-b').style.cssText = `width:${w.interest / tot * 100}%;background:${C('--green')}`;
+      const ppy = FREQ[p.freq];
+      $('w-amount-note').textContent = p.amount > 0
+        ? (ppy === 1 ? `${money(p.amount)} once a year` : `${ppy} payments of ${money(p.amount / ppy)} each ${FREQ_NOUN[p.freq]}`)
+        : '';
+      $('insights').innerHTML = withdrawalInsights(p, w);
+    }
+    lastModel = model;
+    if (scrubIndex != null && scrubIndex >= model.rows.length) scrubIndex = null;
+    setChart(model);
+    updateReadout();
+    renderLegend();
+    renderTable(model);
+    save();
+  }
 
-        // Reset button
-        document.getElementById('reset').addEventListener('click', () => {
-            if (currentMode === 'growth') {
-                document.getElementById('growth-balance').value = 0;
-                document.getElementById('growth-rate').value = 7;
-                document.getElementById('growth-duration').value = 20;
-                document.getElementById('growth-addition').value = 1000;
-            } else {
-                document.getElementById('withdrawal-balance').value = 1500000;
-                document.getElementById('withdrawal-rate').value = 3;
-                document.getElementById('withdrawal-duration').value = 30;
-                document.getElementById('withdrawal-amount').value = 70000;
-                document.getElementById('withdrawal-inflation').value = 0;
-            }
-            document.getElementById('chart-container').classList.remove('visible');
-            document.getElementById('year-table-container').classList.remove('visible');
-            calculate();
-        });
+  /* ================= Events ================= */
+  let renderQueued = false;
+  const queueRender = () => { if (renderQueued) return; renderQueued = true; requestAnimationFrame(() => { renderQueued = false; render(); }); };
 
-        // Initial calculation
-        calculate();
-    </script>
+  // Adds commas as you type and keeps the cursor in the right place
+  function formatWhileTyping(inp) {
+    const raw = inp.value;
+    const caret = inp.selectionStart == null ? raw.length : inp.selectionStart;
+    const keptBefore = raw.slice(0, caret).replace(/[^0-9.]/g, '').length;
+    const clean = raw.replace(/[^0-9.]/g, '');
+    const dot = clean.indexOf('.');
+    let intPart = dot === -1 ? clean : clean.slice(0, dot);
+    const decPart = dot === -1 ? '' : '.' + clean.slice(dot + 1).replace(/\./g, '').slice(0, 2);
+    const trimmed = intPart.replace(/^0+(?=\d)/, '');
+    const removedZeros = intPart.length - trimmed.length;
+    const formatted = trimmed.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + decPart;
+    if (formatted === raw) return;
+    inp.value = formatted;
+    let want = Math.max(0, keptBefore - removedZeros), pos = 0;
+    while (pos < formatted.length && want > 0) { if (formatted[pos] !== ',') want--; pos++; }
+    try { inp.setSelectionRange(pos, pos); } catch (e) {}
+  }
+
+  document.querySelectorAll('input[data-key]').forEach(inp => {
+    const { mode, key, kind } = inp.dataset;
+    inp.addEventListener('input', () => {
+      if (kind === 'money' && inp.type !== 'range') formatWhileTyping(inp);
+      let v = num(inp.value);
+      if (key === 'years') v = Math.min(100, Math.max(0, v));
+      if (kind === 'pct') v = Math.min(100, Math.max(-50, v));
+      if (kind === 'money') v = Math.max(0, v);
+      state[mode][key] = v;
+      if (inp.type === 'range') { paintRange(inp); const twin = document.querySelector(`input:not([type=range])[data-mode="${mode}"][data-key="${key}"]`); if (twin) twin.value = String(v); }
+      else { const twin = document.querySelector(`input[type=range][data-mode="${mode}"][data-key="${key}"]`); if (twin) { twin.value = v; paintRange(twin); } }
+      scrubIndex = null;
+      queueRender();
+    });
+    if (inp.type !== 'range') {
+      inp.addEventListener('focus', () => { setTimeout(() => inp.select(), 0); });
+      inp.addEventListener('blur', () => { syncInputs(); });
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') inp.blur(); });
+    }
+  });
+
+  document.querySelectorAll('.chips').forEach(group => {
+    group.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      state[group.dataset.mode].freq = b.dataset.freq;
+      syncInputs(); scrubIndex = null; render();
+    });
+  });
+
+  $('mode').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || b.dataset.mode === state.mode) return;
+    state.mode = b.dataset.mode; scrubIndex = null; heroShown = null; render();
+  });
+  $('view-tabs').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    state.view = b.dataset.view; scrubIndex = null; render();
+  });
+  $('compare').addEventListener('change', e => { state.compare = e.target.checked; render(); });
+
+  $('reset').addEventListener('click', () => {
+    state[state.mode] = { ...DEFAULTS[state.mode] };
+    scrubIndex = null; syncInputs(); render();
+  });
+
+  let rw = 0;
+  window.addEventListener('resize', () => { cancelAnimationFrame(rw); rw = requestAnimationFrame(() => shownData && drawChart(shownData)); });
+
+  syncInputs();
+  render();
+
+  // Offline support: cache the app so it opens without a connection
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+  }
+})();
+</script>
 </body>
 </html>
